@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static'
 import fastifyView from '@fastify/view'
 import fastifyFormbody from '@fastify/formbody'
 import pug from 'pug'
+import { getUsers, findUserByEmail, createUser } from './db.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -21,13 +22,6 @@ app.register(fastifyView, {
 })
 
 app.register(fastifyFormbody)
-
-// Пока храним пользователей в массиве, базу подключим позже
-const users = [
-  { id: 1, name: 'Иван Петров', email: 'ivan@example.com' },
-  { id: 2, name: 'Мария Смирнова', email: 'maria@example.com' },
-]
-let nextId = 3
 
 function validateUser(data) {
   const errors = []
@@ -48,6 +42,7 @@ app.get('/', async (request, reply) => {
 })
 
 app.get('/users', async (request, reply) => {
+  const users = getUsers()
   return reply.view('users/index.pug', { users })
 })
 
@@ -62,8 +57,14 @@ app.post('/users', async (request, reply) => {
     return reply.code(400).view('users/new.pug', { errors, user: request.body })
   }
 
-  users.push({ id: nextId, name, email })
-  nextId += 1
+  if (findUserByEmail(email)) {
+    return reply.code(400).view('users/new.pug', {
+      errors: ['Пользователь с таким email уже есть'],
+      user: request.body,
+    })
+  }
+
+  createUser(name, email)
   return reply.redirect('/users')
 })
 
