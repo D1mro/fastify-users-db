@@ -13,9 +13,14 @@ block content
           th ID
           th Имя
           th Email
+          th Действия
       tbody
         each user in users
           tr
             td= user.id
             td= user.name
             td= user.email
+            td.actions
+              a(href=`/users/${user.id}/edit`) Редактировать
+              form.inline(action=`/users/${user.id}/delete` method="post")
+                button.delete(type="submit") Удалить

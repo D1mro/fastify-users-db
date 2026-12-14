@@ -36,3 +36,15 @@ export function createUser(name, email) {
 }
 
 export default db
+
+export function getUserById(id) {
+  return db.prepare('SELECT * FROM users WHERE id = ?').get(id)
+}
+
+export function updateUser(id, name, email) {
+  return db.prepare('UPDATE users SET name = ?, email = ? WHERE id = ?').run(name, email, id)
+}
+
+export function deleteUser(id) {
+  return db.prepare('DELETE FROM users WHERE id = ?').run(id)
+}

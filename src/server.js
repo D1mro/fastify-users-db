@@ -5,7 +5,14 @@ import fastifyStatic from '@fastify/static'
 import fastifyView from '@fastify/view'
 import fastifyFormbody from '@fastify/formbody'
 import pug from 'pug'
-import { getUsers, findUserByEmail, createUser } from './db.js'
+import {
+  getUsers,
+  getUserById,
+  findUserByEmail,
+  createUser,
+  updateUser,
+  deleteUser,
+} from './db.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -37,6 +44,13 @@ function validateUser(data) {
   return { errors, name, email }
 }
 
+// Проверяем, что email не занят другим пользователем.
+// При редактировании сам пользователь не считается.
+function isEmailTaken(email, currentId) {
+  const existing = findUserByEmail(email)
+  return existing !== undefined && existing.id !== currentId
+}
+
 app.get('/', async (request, reply) => {
   return reply.redirect('/users')
 })
@@ -57,7 +71,7 @@ app.post('/users', async (request, reply) => {
     return reply.code(400).view('users/new.pug', { errors, user: request.body })
   }
 
-  if (findUserByEmail(email)) {
+  if (isEmailTaken(email)) {
     return reply.code(400).view('users/new.pug', {
       errors: ['Пользователь с таким email уже есть'],
       user: request.body,
@@ -65,6 +79,47 @@ app.post('/users', async (request, reply) => {
   }
 
   createUser(name, email)
+  return reply.redirect('/users')
+})
+
+app.get('/users/:id/edit', async (request, reply) => {
+  const user = getUserById(Number(request.params.id))
+
+  if (!user) {
+    return reply.code(404).view('notFound.pug')
+  }
+
+  return reply.view('users/edit.pug', { errors: [], user })
+})
+
+app.post('/users/:id/edit', async (request, reply) => {
+  const id = Number(request.params.id)
+  const user = getUserById(id)
+
+  if (!user) {
+    return reply.code(404).view('notFound.pug')
+  }
+
+  const { errors, name, email } = validateUser(request.body)
+  const formUser = { id, name: request.body.name, email: request.body.email }
+
+  if (errors.length > 0) {
+    return reply.code(400).view('users/edit.pug', { errors, user: formUser })
+  }
+
+  if (isEmailTaken(email, id)) {
+    return reply.code(400).view('users/edit.pug', {
+      errors: ['Пользователь с таким email уже есть'],
+      user: formUser,
+    })
+  }
+
+  updateUser(id, name, email)
+  return reply.redirect('/users')
+})
+
+app.post('/users/:id/delete', async (request, reply) => {
+  deleteUser(Number(request.params.id))
   return reply.redirect('/users')
 })
 
