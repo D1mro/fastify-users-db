@@ -1,0 +1,21 @@
+extends ../layout.pug
+
+block content
+  h1 Пользователи
+  a.button(href="/users/create") Добавить пользователя
+
+  if users.length === 0
+    p Пользователей пока нет.
+  else
+    table
+      thead
+        tr
+          th ID
+          th Имя
+          th Email
+      tbody
+        each user in users
+          tr
+            td= user.id
+            td= user.name
+            td= user.email

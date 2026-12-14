@@ -1,0 +1,19 @@
+extends ../layout.pug
+
+block content
+  h1 Новый пользователь
+
+  if errors.length > 0
+    ul.errors
+      each error in errors
+        li= error
+
+  form(action="/users" method="post")
+    label(for="name") Имя
+    input#name(type="text" name="name" value=user.name || '')
+
+    label(for="email") Email
+    input#email(type="email" name="email" value=user.email || '')
+
+    button(type="submit") Сохранить
+    a.link(href="/users") Отмена
